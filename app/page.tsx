@@ -55,6 +55,9 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
+      <a href="https://mbeat-hub.vercel.app" className="text-center text-sm text-zinc-500 hover:text-fuchsia-300">
+        ← Mbeat-HUB
+      </a>
       <div className="text-center">
         <h1 className="text-4xl font-black tracking-tight text-white">
           Musique<span className="text-fuchsia-400">-M</span>beat
