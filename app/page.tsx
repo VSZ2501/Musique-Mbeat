@@ -1,65 +1,143 @@
-import Image from "next/image";
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { createRoom, joinRoom } from '@/lib/game-actions';
+import { AvatarPicker, randomAvatar, type AvatarConfig } from '@/components/AvatarPicker';
 
 export default function Home() {
+  const router = useRouter();
+  const [nickname, setNickname] = useState('');
+  const [avatar, setAvatar] = useState<AvatarConfig>({ color: 0, eyes: 0, mouth: 0 });
+  const [code, setCode] = useState('');
+  const [songsPerPlayer, setSongsPerPlayer] = useState(2);
+  const [voteDuration, setVoteDuration] = useState(30);
+  const [streakEnabled, setStreakEnabled] = useState(true);
+  const [showVotes, setShowVotes] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setAvatar(randomAvatar());
+  }, []);
+
+  const savePlayer = (roomCode: string, playerId: string) => {
+    localStorage.setItem(`mbeat:${roomCode.toUpperCase()}`, playerId);
+  };
+
+  const handleCreate = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      const r = await createRoom(nickname.trim(), avatar, songsPerPlayer, voteDuration, streakEnabled, showVotes);
+      savePlayer(r.room_code, r.player_id);
+      router.push(`/room/${r.room_code}`);
+    } catch {
+      setError('Impossible de créer la room.');
+      setBusy(false);
+    }
+  };
+
+  const handleJoin = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      const r = await joinRoom(code.trim(), nickname.trim(), avatar);
+      savePlayer(code, r.playerId);
+      router.push(`/room/${code.toUpperCase()}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur.');
+      setBusy(false);
+    }
+  };
+
+  const nickOk = nickname.trim().length >= 1;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
+      <div className="text-center">
+        <h1 className="text-4xl font-black tracking-tight text-white">
+          Musique<span className="text-fuchsia-400">-M</span>beat
+        </h1>
+        <p className="mt-1 text-sm text-zinc-400">Blind test entre amis. Trouve qui a mis la musique.</p>
+      </div>
+
+      <input
+        value={nickname}
+        onChange={(e) => setNickname(e.target.value)}
+        maxLength={20}
+        placeholder="Ton pseudo"
+        className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-center text-white placeholder-zinc-600 outline-none focus:border-fuchsia-500"
+      />
+
+      <AvatarPicker value={avatar} onChange={setAvatar} />
+
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <h2 className="mb-4 font-semibold text-white">Créer une partie</h2>
+        <div className="flex flex-col gap-3 text-sm">
+          <label className="flex items-center justify-between text-zinc-300">
+            Musiques par joueur
+            <select
+              value={songsPerPlayer}
+              onChange={(e) => setSongsPerPlayer(Number(e.target.value))}
+              className="rounded-lg border border-white/10 bg-zinc-900 px-2 py-1"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center justify-between text-zinc-300">
+            Temps de vote
+            <select
+              value={voteDuration}
+              onChange={(e) => setVoteDuration(Number(e.target.value))}
+              className="rounded-lg border border-white/10 bg-zinc-900 px-2 py-1"
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {[30, 45, 60].map((n) => (
+                <option key={n} value={n}>{n}s</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center justify-between text-zinc-300">
+            Bonus streak 🔥
+            <input type="checkbox" checked={streakEnabled} onChange={(e) => setStreakEnabled(e.target.checked)} className="h-4 w-4 accent-fuchsia-500" />
+          </label>
+          <label className="flex items-center justify-between text-zinc-300">
+            Montrer les votes au reveal
+            <input type="checkbox" checked={showVotes} onChange={(e) => setShowVotes(e.target.checked)} className="h-4 w-4 accent-fuchsia-500" />
+          </label>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <button
+          onClick={handleCreate}
+          disabled={!nickOk || busy}
+          className="mt-4 w-full rounded-xl bg-fuchsia-600 py-3 font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-40"
+        >
+          Créer la room
+        </button>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <h2 className="mb-4 font-semibold text-white">Rejoindre</h2>
+        <div className="flex gap-2">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            maxLength={4}
+            placeholder="CODE"
+            className="w-28 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-center font-mono text-lg tracking-widest text-white placeholder-zinc-600 outline-none focus:border-fuchsia-500"
+          />
+          <button
+            onClick={handleJoin}
+            disabled={!nickOk || code.length !== 4 || busy}
+            className="flex-1 rounded-xl border border-fuchsia-500/60 py-3 font-semibold text-fuchsia-300 hover:bg-fuchsia-500/10 disabled:opacity-40"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Rejoindre
+          </button>
         </div>
-      </main>
-    </div>
+      </section>
+
+      {error && <p className="text-center text-sm text-red-400">{error}</p>}
+    </main>
   );
 }
