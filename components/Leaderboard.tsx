@@ -1,49 +1,69 @@
 'use client';
 
-import { Avatar } from './Avatar';
-import type { Player } from '@/lib/types';
+import { motion } from 'framer-motion';
+import { PlayerTile } from './ui/PlayerTile';
+import { ScorePop } from './ui/ScorePop';
+
+interface PlayerLike {
+  id: string;
+  nickname: string;
+  score: number;
+  streak: number;
+  is_host: boolean;
+  avatar_color: number;
+  avatar_eyes: number;
+  avatar_mouth: number;
+}
 
 interface Props {
-  players: Player[];
+  players: PlayerLike[];
   meId: string;
+  /** Scores avant la manche (capturés par la page room) : active l'animation de compteur. */
   prevScores?: Map<string, number>;
   streakEnabled?: boolean;
   final?: boolean;
 }
 
-export function Leaderboard({ players, meId, prevScores, streakEnabled, final }: Props) {
+export function Leaderboard({ players, meId, prevScores, final = false }: Props) {
   const sorted = [...players].sort((a, b) => b.score - a.score);
-  const medals = ['🥇', '🥈', '🥉'];
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-      <p className="mb-3 text-sm text-zinc-400">{final ? 'Classement final' : 'Scores'}</p>
-      <ul className="flex flex-col gap-2">
-        {sorted.map((p, i) => {
-          const delta = prevScores ? p.score - (prevScores.get(p.id) ?? 0) : 0;
-          return (
-            <li
-              key={p.id}
-              className={`flex items-center justify-between rounded-lg px-3 py-2 ${
-                p.id === meId ? 'bg-fuchsia-500/15' : 'bg-white/5'
-              } ${final && i === 0 ? 'border border-yellow-400/50' : ''}`}
-            >
-              <span className="flex items-center gap-2 text-zinc-100">
-                <span className="w-7 text-center">{medals[i] ?? `${i + 1}.`}</span>
-                <Avatar color={p.avatar_color} eyes={p.avatar_eyes} mouth={p.avatar_mouth} size={28} />
-                <span className="font-medium">{p.nickname}</span>
-                {streakEnabled && p.streak >= 3 && (
-                  <span className="text-xs text-orange-400">🔥{p.streak}</span>
-                )}
-              </span>
-              <span className="flex items-center gap-2 font-mono">
-                {delta > 0 && <span className="text-sm text-emerald-400">+{delta}</span>}
-                <span className="text-white">{p.score}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+    <div className="flex flex-col gap-2">
+      {final && sorted[0] && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8, y: -10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.1 }}
+          className="mb-1 text-center"
+        >
+          <span className="text-4xl">🏆</span>
+          <p className="mt-1 text-lg font-black text-white">{sorted[0].nickname}</p>
+          <p className="text-sm text-zinc-400">remporte la partie !</p>
+        </motion.div>
+      )}
+      <motion.ul layout className="flex flex-col gap-2">
+        {sorted.map((p, i) => (
+          <motion.li
+            layout
+            key={p.id}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 350, damping: 30, delay: i * 0.04 }}
+          >
+            <PlayerTile
+              player={p}
+              isMe={p.id === meId}
+              rank={i}
+              size={i === 0 && final ? 52 : 44}
+              right={
+                <span className="font-mono text-sm font-bold text-zinc-200">
+                  <ScorePop value={p.score} from={prevScores?.get(p.id)} /> pts
+                </span>
+              }
+            />
+          </motion.li>
+        ))}
+      </motion.ul>
     </div>
   );
 }

@@ -1,6 +1,37 @@
 @import "tailwindcss";
 
+:root {
+  --bg: #0d0b16;
+  --fg: #fafafa;
+
+  --accent: #d946ef;
+  --accent-2: #f0abfc;
+  --accent-10: rgba(217, 70, 239, 0.10);
+  --accent-15: rgba(217, 70, 239, 0.15);
+  --accent-25: rgba(217, 70, 239, 0.25);
+  --accent-40: rgba(217, 70, 239, 0.40);
+  --accent-glow: rgba(217, 70, 239, 0.45);
+
+  --ease-snap: cubic-bezier(0.2, 1, 0.3, 1);
+}
+
 body {
-  background: #0d0b16;
-  color: #fafafa;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-40) transparent;
+}
+*::-webkit-scrollbar { height: 6px; width: 6px; }
+*::-webkit-scrollbar-thumb { background: var(--accent-40); border-radius: 999px; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-25);
 }
